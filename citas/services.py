@@ -16,10 +16,10 @@ def hay_choque(
     """True si el especialista ya tiene una cita no cancelada que se cruza con fecha/hora."""
     from .models import Cita  # import diferido: evita el ciclo models <-> services
 
+    inicio = datetime.combine(fecha, hora)
     otras = Cita.objects.filter(especialista_id=especialista_id, fecha=fecha).exclude(
         estado=Cita.Estado.CANCELADA
     )
     if excluir_id:
         otras = otras.exclude(pk=excluir_id)
-    # Consulta directa en la base: evita cargar y comparar cada cita en Python.
-    return otras.filter(hora=hora).exists()
+    return any(se_solapan(inicio, datetime.combine(o.fecha, o.hora)) for o in otras)
