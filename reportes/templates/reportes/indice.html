@@ -1,0 +1,22 @@
+{% extends "base.html" %}
+{% block titulo %}Reportes{% endblock %}
+{% block contenido %}
+<h1>Reportes estadísticos</h1>
+<div class="tarjetas">
+  <div class="tarjeta"><div class="num">{{ stats.total }}</div>Citas registradas</div>
+  <div class="tarjeta"><div class="num">{{ stats.proximos_7_dias }}</div>Programadas próximos 7 días</div>
+  <div class="tarjeta"><div class="num">{{ stats.tasa_cancelacion }}%</div>Tasa de cancelación</div>
+</div>
+{% if FEATURES.exportacion %}
+<div class="acciones"><a class="boton" href="{% url 'reportes:exportar_csv' %}">Exportar citas (CSV)</a></div>
+{% endif %}
+<h2>Citas por estado</h2>
+<table><thead><tr><th>Estado</th><th>Cantidad</th></tr></thead><tbody>
+{% for etiqueta, n in stats.por_estado %}<tr><td>{{ etiqueta }}</td><td>{{ n }}</td></tr>{% endfor %}
+</tbody></table>
+<h2>Citas por especialista</h2>
+<table><thead><tr><th>Especialista</th><th>Especialidad</th><th>Cantidad</th></tr></thead><tbody>
+{% for f in stats.por_especialista %}<tr><td>{{ f.especialista__nombres }}</td><td>{{ f.especialista__especialidad }}</td><td>{{ f.n }}</td></tr>
+{% empty %}<tr><td colspan="3">Sin datos.</td></tr>{% endfor %}
+</tbody></table>
+{% endblock %}

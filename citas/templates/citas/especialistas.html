@@ -1,0 +1,16 @@
+{% extends "base.html" %}
+{% block titulo %}Especialistas{% endblock %}
+{% block contenido %}
+<h1>Especialistas</h1>
+<div class="tabla-scroll">
+<table>
+  <thead><tr><th>Nombre</th><th>Especialidad</th><th>Citas</th></tr></thead>
+  <tbody>
+  {% for e in especialistas %}
+    <tr><td>{{ e.nombres }}{% if e.principal %} (principal){% endif %}</td><td>{{ e.especialidad }}</td><td>{{ e.citas.count }}</td></tr>
+  {% empty %}<tr><td colspan="3">No hay especialistas.</td></tr>
+  {% endfor %}
+  </tbody>
+</table>
+</div>
+{% endblock %}

@@ -1,0 +1,17 @@
+{% extends "base.html" %}
+{% block titulo %}{{ paciente.nombre_completo }}{% endblock %}
+{% block contenido %}
+<h1>{{ paciente.nombre_completo }}</h1>
+<dl>
+  <dt>Cédula</dt><dd>{{ paciente.cedula }}</dd>
+  <dt>Fecha de nacimiento</dt><dd>{{ paciente.fecha_nacimiento|date:"Y-m-d"|default:"—" }}</dd>
+  <dt>Teléfono</dt><dd>{{ paciente.telefono|default:"—" }}</dd>
+  <dt>Email</dt><dd>{{ paciente.email|default:"—" }}</dd>
+</dl>
+<div class="acciones">
+  {% if not DEMO_ESTATICA %}<a class="boton" href="{% url 'citas:agendar' %}?paciente={{ paciente.pk }}">Agendar cita</a>{% endif %}
+  <a href="{% url 'pacientes:listado' %}">Volver al listado</a>
+</div>
+<h2>Historial de citas</h2>
+{% include "citas/_tabla.html" %}
+{% endblock %}

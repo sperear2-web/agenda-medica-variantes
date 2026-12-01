@@ -1,0 +1,13 @@
+{% extends "base.html" %}
+{% block titulo %}Agendar cita{% endblock %}
+{% block contenido %}
+<h1>Agendar cita</h1>
+<form method="post" class="formulario" novalidate>{% csrf_token %}
+  {{ form.non_field_errors }}
+  {% for campo in form %}
+  <p>{{ campo.label_tag }} {{ campo }} {{ campo.errors }}</p>
+  {% endfor %}
+  <button class="primario" type="submit">Agendar</button>
+  <a href="{% url 'citas:listado' %}">Cancelar</a>
+</form>
+{% endblock %}

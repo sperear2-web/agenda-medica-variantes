@@ -1,0 +1,38 @@
+{% load static %}<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block titulo %}Agenda Médica{% endblock %} · {{ APP_VARIANT_NOMBRE }}</title>
+  <link rel="stylesheet" href="{% static 'core/estilos.css' %}">
+</head>
+<body class="variante-{{ APP_VARIANT }}">
+  <header class="barra">
+    <a class="marca" href="{% url 'core:inicio' %}">Agenda Médica</a>
+    <span class="insignia" title="Variante activa (APP_VARIANT)">{{ APP_VARIANT_NOMBRE }}</span>
+    {% if user.is_authenticated %}
+    <nav>
+      <a href="{% url 'core:inicio' %}">Inicio</a>
+      <a href="{% url 'pacientes:listado' %}">Pacientes</a>
+      <a href="{% url 'citas:listado' %}">Citas</a>
+      {% if FEATURES.multi_especialistas %}<a href="{% url 'citas:especialistas' %}">Especialistas</a>{% endif %}
+      {% if FEATURES.reportes %}<a href="{% url 'reportes:indice' %}">Reportes</a>{% endif %}
+    </nav>
+    {% if not DEMO_ESTATICA %}
+    <form class="salir" method="post" action="{% url 'logout' %}">{% csrf_token %}
+      <span>{{ user.username }}</span> <button type="submit">Salir</button>
+    </form>
+    {% endif %}
+    {% endif %}
+  </header>
+  {% if DEMO_ESTATICA %}
+  <p class="aviso-demo">Demo estática de solo lectura generada por el pipeline CI/CD.
+    El inicio de sesión, agendar y cancelar citas se demuestran ejecutando el proyecto en local.</p>
+  {% endif %}
+  <main>
+    {% for m in messages %}<p class="mensaje {{ m.tags }}">{{ m }}</p>{% endfor %}
+    {% block contenido %}{% endblock %}
+  </main>
+  <footer>Agenda Médica · variante <code>{{ APP_VARIANT }}</code> · UNEMI · Gestión de la Configuración de Software</footer>
+</body>
+</html>

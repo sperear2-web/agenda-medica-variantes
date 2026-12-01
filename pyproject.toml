@@ -1,0 +1,31 @@
+[project]
+name = "agenda-medica"
+version = "1.0.0"
+description = "Agendamiento de citas médicas con variantes Básica y Premium (UNEMI - GCS, CP2)"
+requires-python = ">=3.12"
+
+[tool.ruff]
+line-length = 100
+target-version = "py312"
+extend-exclude = ["**/migrations/**", ".venv", "_site", "staticfiles", "_preparacion"]
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "B", "UP", "DJ"]
+
+[tool.ruff.lint.isort]
+known-first-party = ["agenda", "core", "pacientes", "citas", "reportes"]
+
+[tool.pytest.ini_options]
+DJANGO_SETTINGS_MODULE = "agenda.settings"
+python_files = ["test_*.py"]
+testpaths = ["tests"]
+addopts = "-ra"
+
+[tool.coverage.run]
+source = ["."]
+omit = [".venv/*", "tests/*", "scripts/*", "_preparacion/*", "*/migrations/*", "manage.py",
+        "agenda/wsgi.py"]
+
+[tool.coverage.report]
+show_missing = true
+skip_covered = true

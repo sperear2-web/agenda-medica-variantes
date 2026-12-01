@@ -1,0 +1,187 @@
+# Integración continua: lint -> pruebas por variante -> build del sitio estático -> resumen.
+# Se ejecuta en cada push y Pull Request hacia develop y main.
+name: CI
+
+on:
+  push:
+    branches: [main, develop]
+  pull_request:
+    branches: [main, develop]
+  workflow_dispatch:
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+env:
+  PYTHON_VERSION: "3.12"
+
+jobs:
+  # 1-6. Checkout, Python 3.12 con caché, dependencias, lint y verificaciones de Django
+  lint:
+    name: Lint y verificaciones
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout del código
+        uses: actions/checkout@v4
+
+      - name: Configurar Python ${{ env.PYTHON_VERSION }} (con caché de pip)
+        uses: actions/setup-python@v5
+        with:
+          python-version: ${{ env.PYTHON_VERSION }}
+          cache: pip
+          cache-dependency-path: requirements*.txt
+
+      - name: Instalar dependencias
+        run: pip install -r requirements.txt -r requirements-dev.txt
+
+      - name: Generar SECRET_KEY efímera (no se guarda en el código)
+        run: echo "SECRET_KEY=$(python -c 'import secrets; print(secrets.token_urlsafe(50))')" >> "$GITHUB_ENV"
+
+      - name: Lint (ruff)
+        run: |
+          ruff check . --output-format=github
+          ruff format --check .
+
+      - name: Django check
+        run: python manage.py check
+
+      - name: Migraciones al día (makemigrations --check)
+        run: python manage.py makemigrations --check --dry-run
+
+  # 7. Pruebas con pytest, JUnit XML y cobertura, en matriz por variante
+  test:
+    name: Pruebas (${{ matrix.variante }})
+    needs: lint
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        variante: [basica, premium]
+    env:
+      APP_VARIANT: ${{ matrix.variante }}
+    steps:
+      - name: Checkout del código
+        uses: actions/checkout@v4
+
+      - name: Configurar Python ${{ env.PYTHON_VERSION }} (con caché de pip)
+        uses: actions/setup-python@v5
+        with:
+          python-version: ${{ env.PYTHON_VERSION }}
+          cache: pip
+          cache-dependency-path: requirements*.txt
+
+      - name: Instalar dependencias
+        run: pip install -r requirements.txt -r requirements-dev.txt
+
+      - name: Generar SECRET_KEY efímera
+        run: echo "SECRET_KEY=$(python -c 'import secrets; print(secrets.token_urlsafe(50))')" >> "$GITHUB_ENV"
+
+      - name: Ejecutar pruebas
+        run: >
+          pytest
+          --junitxml=reports/junit-${{ matrix.variante }}.xml
+          --cov --cov-report=term-missing
+          --cov-report=xml:reports/coverage-${{ matrix.variante }}.xml
+
+      - name: Resumen de pruebas
+        if: always()
+        run: >
+          python scripts/resumen_pruebas.py
+          reports/junit-${{ matrix.variante }}.xml reports/coverage-${{ matrix.variante }}.xml
+          --titulo "Pruebas · variante ${{ matrix.variante }}" >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Publicar reportes de pruebas
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: reportes-pruebas-${{ matrix.variante }}
+          path: reports/
+          retention-days: 30
+
+  # 8-9. Build: collectstatic + exportación estática con django-distill, empaquetado y artefacto
+  build:
+    name: Build sitio estático
+    needs: test
+    runs-on: ubuntu-latest
+    env:
+      BASE_PATH: /${{ github.event.repository.name }}
+    steps:
+      - name: Checkout del código
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0 # para que git describe muestre la versión en la portada
+
+      - name: Configurar Python ${{ env.PYTHON_VERSION }} (con caché de pip)
+        uses: actions/setup-python@v5
+        with:
+          python-version: ${{ env.PYTHON_VERSION }}
+          cache: pip
+          cache-dependency-path: requirements*.txt
+
+      - name: Instalar dependencias
+        run: pip install -r requirements.txt
+
+      - name: Generar SECRET_KEY efímera
+        run: echo "SECRET_KEY=$(python -c 'import secrets; print(secrets.token_urlsafe(50))')" >> "$GITHUB_ENV"
+
+      - name: Exportar sitio estático (basica y premium)
+        run: bash scripts/build_site.sh basica premium
+
+      - name: Verificar enlaces del sitio
+        run: python scripts/verificar_sitio.py _site --base "$BASE_PATH"
+
+      - name: Empaquetar en .zip
+        run: |
+          mkdir -p dist
+          (cd _site && zip -qr "../dist/agenda-medica-sitio-${GITHUB_SHA::7}.zip" .)
+          for V in basica premium; do
+            (cd _site && zip -qr "../dist/agenda-medica-${V}-${GITHUB_SHA::7}.zip" "$V")
+          done
+          ls -lh dist
+
+      - name: Publicar artefacto del build
+        uses: actions/upload-artifact@v4
+        with:
+          name: sitio-estatico
+          path: dist/*.zip
+          retention-days: 30
+
+      - name: Resumen del build
+        run: |
+          {
+            echo "### 📦 Build del sitio estático"
+            echo ""
+            echo "| Variante | Páginas HTML | URL de publicación |"
+            echo "|----------|-------------:|--------------------|"
+            for V in basica premium; do
+              echo "| $V | $(find "_site/$V" -name '*.html' | wc -l) | \`$BASE_PATH/$V/\` |"
+            done
+            echo ""
+            echo "Artefacto descargable: **sitio-estatico** (pestaña *Summary* → *Artifacts*)."
+          } >> "$GITHUB_STEP_SUMMARY"
+
+  # 10. Resumen general del pipeline
+  resumen:
+    name: Resumen
+    if: always()
+    needs: [lint, test, build]
+    runs-on: ubuntu-latest
+    steps:
+      - name: Escribir resumen
+        run: |
+          icono() { case "$1" in success) echo "✅";; failure) echo "❌";; skipped) echo "⏭️";; *) echo "⚠️";; esac; }
+          {
+            echo "## Resultado del pipeline CI"
+            echo ""
+            echo "| Etapa | Resultado |"
+            echo "|-------|-----------|"
+            echo "| Lint y verificaciones | $(icono '${{ needs.lint.result }}') ${{ needs.lint.result }} |"
+            echo "| Pruebas (matriz basica/premium) | $(icono '${{ needs.test.result }}') ${{ needs.test.result }} |"
+            echo "| Build del sitio estático | $(icono '${{ needs.build.result }}') ${{ needs.build.result }} |"
+            echo ""
+            echo "Commit \`${GITHUB_SHA::7}\` · rama \`${GITHUB_REF_NAME}\` · evento \`${GITHUB_EVENT_NAME}\`"
+          } >> "$GITHUB_STEP_SUMMARY"

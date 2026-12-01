@@ -1,0 +1,79 @@
+# Publica un GitHub Release cada vez que se empuja un tag de versión semántica (vX.Y.Z).
+# Adjunta: el sitio estático de ambas variantes (.zip) y el paquete del código fuente (.zip).
+name: Release
+
+on:
+  push:
+    tags:
+      - "v*.*.*"
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    name: Publicar release
+    runs-on: ubuntu-latest
+    env:
+      VERSION: ${{ github.ref_name }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Configurar Python 3.12
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: requirements*.txt
+
+      - name: Instalar dependencias
+        run: pip install -r requirements-dev.txt
+
+      - name: Generar SECRET_KEY efímera (no se guarda en el código)
+        run: echo "SECRET_KEY=$(python -c 'import secrets; print(secrets.token_urlsafe(50))')" >> "$GITHUB_ENV"
+
+      - name: Verificar que la versión está en el CHANGELOG
+        run: python scripts/notas_release.py "$VERSION" > notas.md
+
+      - name: Pruebas de ambas variantes
+        run: |
+          APP_VARIANT=basica  pytest -q
+          APP_VARIANT=premium pytest -q
+
+      - name: Construir sitio estático (ambas variantes)
+        env:
+          BASE_PATH: /${{ github.event.repository.name }}
+        run: bash scripts/build_site.sh
+
+      - name: Verificar enlaces del sitio
+        run: python scripts/verificar_sitio.py _site --base "/${{ github.event.repository.name }}"
+
+      - name: Empaquetar artefactos
+        run: |
+          (cd _site && zip -qr "../agenda-medica-sitio-${VERSION}.zip" .)
+          git archive --format=zip --prefix="agenda-medica-${VERSION}/" \
+            -o "agenda-medica-codigo-${VERSION}.zip" "$VERSION"
+          ls -lh *.zip
+
+      - name: Crear GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "$VERSION" \
+            --title "Agenda Médica $VERSION" \
+            --notes-file notas.md \
+            --generate-notes \
+            --verify-tag \
+            "agenda-medica-sitio-${VERSION}.zip" \
+            "agenda-medica-codigo-${VERSION}.zip"
+
+      - name: Resumen
+        run: |
+          {
+            echo "## Release $VERSION publicado"
+            echo ""
+            cat notas.md
+          } >> "$GITHUB_STEP_SUMMARY"

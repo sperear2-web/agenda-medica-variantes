@@ -1,0 +1,20 @@
+{% extends "base.html" %}
+{% block titulo %}Pacientes{% endblock %}
+{% block contenido %}
+<h1>Pacientes</h1>
+{% if not DEMO_ESTATICA %}
+<div class="acciones"><a class="boton" href="{% url 'pacientes:crear' %}">Registrar paciente</a></div>
+{% endif %}
+<div class="tabla-scroll">
+<table>
+  <thead><tr><th>Cédula</th><th>Apellidos</th><th>Nombres</th><th>Teléfono</th><th></th></tr></thead>
+  <tbody>
+  {% for p in pacientes %}
+    <tr><td>{{ p.cedula }}</td><td>{{ p.apellidos }}</td><td>{{ p.nombres }}</td><td>{{ p.telefono }}</td>
+      <td><a href="{{ p.get_absolute_url }}">Ver</a></td></tr>
+  {% empty %}<tr><td colspan="5">No hay pacientes registrados.</td></tr>
+  {% endfor %}
+  </tbody>
+</table>
+</div>
+{% endblock %}

@@ -1,0 +1,17 @@
+{% extends "base.html" %}
+{% block titulo %}Cita #{{ cita.pk }}{% endblock %}
+{% block contenido %}
+<h1>Cita #{{ cita.pk }}</h1>
+<dl>
+  <dt>Paciente</dt><dd><a href="{{ cita.paciente.get_absolute_url }}">{{ cita.paciente.nombre_completo }}</a></dd>
+  <dt>Especialista</dt><dd>{{ cita.especialista }}</dd>
+  <dt>Fecha</dt><dd>{{ cita.fecha|date:"Y-m-d" }}</dd>
+  <dt>Hora</dt><dd>{{ cita.hora|time:"H:i" }}</dd>
+  <dt>Motivo</dt><dd>{{ cita.motivo }}</dd>
+  <dt>Estado</dt><dd><span class="estado estado-{{ cita.estado }}">{{ cita.get_estado_display }}</span></dd>
+</dl>
+<div class="acciones">
+  {% if cita.estado == "programada" and not DEMO_ESTATICA %}<a class="boton peligro" href="{% url 'citas:cancelar' cita.pk %}">Cancelar cita</a>{% endif %}
+  <a href="{% url 'citas:listado' %}">Volver al listado</a>
+</div>
+{% endblock %}

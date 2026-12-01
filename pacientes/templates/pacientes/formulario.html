@@ -1,0 +1,10 @@
+{% extends "base.html" %}
+{% block titulo %}Registrar paciente{% endblock %}
+{% block contenido %}
+<h1>Registrar paciente</h1>
+<form method="post" class="formulario" novalidate>{% csrf_token %}
+  {{ form.as_p }}
+  <button class="primario" type="submit">Guardar</button>
+  <a href="{% url 'pacientes:listado' %}">Cancelar</a>
+</form>
+{% endblock %}

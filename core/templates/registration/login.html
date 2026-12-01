@@ -1,0 +1,12 @@
+{% extends "base.html" %}
+{% block titulo %}Iniciar sesión{% endblock %}
+{% block contenido %}
+<div class="login">
+  <h1>Iniciar sesión</h1>
+  <form method="post" class="formulario">{% csrf_token %}
+    {{ form.as_p }}
+    <input type="hidden" name="next" value="{{ next }}">
+    <button class="primario" type="submit">Ingresar</button>
+  </form>
+</div>
+{% endblock %}

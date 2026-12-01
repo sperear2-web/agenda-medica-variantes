@@ -1,0 +1,19 @@
+<div class="tabla-scroll">
+<table>
+  <thead><tr><th>Fecha</th><th>Hora</th><th>Paciente</th>{% if FEATURES.multi_especialistas %}<th>Especialista</th>{% endif %}<th>Estado</th><th></th></tr></thead>
+  <tbody>
+  {% for c in citas %}
+    <tr>
+      <td>{{ c.fecha|date:"Y-m-d" }}</td>
+      <td>{{ c.hora|time:"H:i" }}</td>
+      <td>{{ c.paciente.nombre_completo }}</td>
+      {% if FEATURES.multi_especialistas %}<td>{{ c.especialista.nombres }}</td>{% endif %}
+      <td><span class="estado estado-{{ c.estado }}">{{ c.get_estado_display }}</span></td>
+      <td><a href="{{ c.get_absolute_url }}">Ver</a></td>
+    </tr>
+  {% empty %}
+    <tr><td colspan="6">No hay citas.</td></tr>
+  {% endfor %}
+  </tbody>
+</table>
+</div>

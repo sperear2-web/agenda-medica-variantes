@@ -1,0 +1,11 @@
+{% extends "base.html" %}
+{% block titulo %}Cancelar cita{% endblock %}
+{% block contenido %}
+<h1>Cancelar cita</h1>
+<p>¿Confirma la cancelación de la cita de <strong>{{ cita.paciente.nombre_completo }}</strong>
+el {{ cita.fecha|date:"Y-m-d" }} a las {{ cita.hora|time:"H:i" }}?</p>
+<form method="post" class="acciones">{% csrf_token %}
+  <button class="peligro" type="submit">Sí, cancelar</button>
+  <a href="{{ cita.get_absolute_url }}">Volver</a>
+</form>
+{% endblock %}

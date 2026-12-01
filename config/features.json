@@ -1,0 +1,45 @@
+{
+  "producto": "Agenda de Citas Médicas",
+  "variantes": {
+    "basica": {"nombre": "Básica", "descripcion": "Consultorio con un solo especialista."},
+    "premium": {"nombre": "Premium (Clínica)", "descripcion": "Clínica con varios especialistas, reportes y exportación."}
+  },
+  "caracteristicas": {
+    "login": {
+      "nombre": "Inicio de sesión",
+      "tipo": "obligatoria",
+      "requiere": [],
+      "variantes": {"basica": true, "premium": true}
+    },
+    "pacientes": {
+      "nombre": "Gestión de pacientes",
+      "tipo": "obligatoria",
+      "requiere": [],
+      "variantes": {"basica": true, "premium": true}
+    },
+    "citas": {
+      "nombre": "Agendar / cancelar / listar citas",
+      "tipo": "obligatoria",
+      "requiere": ["pacientes"],
+      "variantes": {"basica": true, "premium": true}
+    },
+    "multi_especialistas": {
+      "nombre": "Múltiples especialistas",
+      "tipo": "opcional",
+      "requiere": [],
+      "variantes": {"basica": false, "premium": true}
+    },
+    "reportes": {
+      "nombre": "Reportes estadísticos",
+      "tipo": "opcional",
+      "requiere": [],
+      "variantes": {"basica": false, "premium": true}
+    },
+    "exportacion": {
+      "nombre": "Exportación de reportes (CSV)",
+      "tipo": "opcional",
+      "requiere": ["reportes"],
+      "variantes": {"basica": false, "premium": true}
+    }
+  }
+}

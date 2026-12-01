@@ -1,0 +1,18 @@
+{% extends "base.html" %}
+{% block titulo %}Inicio{% endblock %}
+{% block contenido %}
+<h1>Panel</h1>
+<div class="tarjetas">
+  <div class="tarjeta"><div class="num">{{ total_pacientes }}</div>Pacientes registrados</div>
+  <div class="tarjeta"><div class="num">{{ citas_programadas }}</div>Citas programadas</div>
+  <div class="tarjeta"><div class="num">{{ citas_hoy }}</div>Citas para hoy</div>
+</div>
+{% if not DEMO_ESTATICA %}
+<div class="acciones">
+  <a class="boton" href="{% url 'citas:agendar' %}">Agendar cita</a>
+  <a class="boton" href="{% url 'pacientes:crear' %}">Registrar paciente</a>
+</div>
+{% endif %}
+<h2>Próximas citas</h2>
+{% include "citas/_tabla.html" with citas=proximas %}
+{% endblock %}

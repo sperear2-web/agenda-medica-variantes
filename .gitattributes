@@ -1,0 +1,6 @@
+# Normaliza finales de línea a LF en el repositorio (equipo con Windows, Linux y macOS)
+* text=auto eol=lf
+*.png binary
+*.jpg binary
+*.zip binary
+*.sqlite3 binary
